@@ -21,17 +21,17 @@ MkDocs Samples
 Use `height=auto`
 
 ```
-<img src="images/git_logo.png" align="right" height=auto width=30%/>
+<img src="img/git.png" alt="Git" align="right" height=auto width=30%/>
 ```
 
 - align
 `align=left`
 
-<img src="images/devops.png" align="left" height=auto width=30%/>
+<img src="img/git.png" alt="Git" align="left" height=auto width=30%/>
 
-<img src="images/devops.png" align="middle" height=auto width=30%/>
+<img src="img/git.png" alt="Git" align="middle" height=auto width=30%/>
 
-<img src="images/devops.png" align="right" height=auto width=30%/>
+<img src="img/git.png" alt="Git" align="right" height=auto width=30%/>
 
 Line Test ...
 
