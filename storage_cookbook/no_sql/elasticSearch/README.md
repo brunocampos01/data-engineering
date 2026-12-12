@@ -44,7 +44,7 @@ sudo systemctl start elasticsearch
 
 
 ## Elastic Stack
-<img src="images/icon-elastic-stack-bb.svg" />
+<img src="https://raw.githubusercontent.com/elastic/eui/9524f197fb1cf1def1bbe6ddb4bfa66d136a8f18/packages/eui/src/components/icon/svgs/logo_elastic_stack.svg" alt="Elastic Stack" width="32" />
 
 
 

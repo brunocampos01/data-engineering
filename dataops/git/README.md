@@ -3,7 +3,7 @@
 
 <img src="images/git_logo.png" align="right" height=auto width=30%/>
 
-## <a href="#linux"><img src="images/icon_git.png"/></a> **System Control Version**
+## <a href="#linux"><img src="../images/icon_git.png" alt="Git"/></a> **System Control Version**
 ### [Understanding git](git/README.md)
 ### Best Practices
 - [How to write: Commits](git/how_to_write_commits.md)
