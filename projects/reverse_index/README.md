@@ -6,7 +6,8 @@ uses those pairs to look up the documents that contain a term without scanning t
 text.
 
 [Architecture](#spark-architecture) · [Run a small example](#run-a-small-example) ·
-[Inspect the Parquet files](#inspect-the-parquet-files) · [Known limitations](#known-limitations)
+[Inspect the Parquet files](#inspect-the-parquet-files) ·
+[Run the integration test](#run-the-integration-test)
 
 ![Spark architecture from the book corpus to the dictionary and Parquet pairs][architecture]
 
@@ -15,21 +16,20 @@ text.
 1. [Build the dictionary][dictionary-job]. Spark explodes the corpus into tokens, deduplicates
    and sorts them, then assigns IDs with `RDD.zipWithIndex()`. The Parquet dictionary in
    `tmp/dict/` has `value` (string token) and `key` (long ID).
-2. [Map words to documents][mapping-job]. Spark joins each file's tokens to the dictionary.
-   The filename becomes `doc_id`. The Parquet index in `tmp/index/` has `doc_id` and
-   `word_id`, both strings.
+2. [Map words to documents][mapping-job]. Spark uses an inner join to match tokens found in
+   each file to dictionary entries. It uses the original filename as `doc_id` and writes
+   one row per distinct `(doc_id, word_id)` pair. Both columns are strings.
 
 Both jobs lowercase the input, remove characters outside `a–z` and ASCII spaces, trim the
-lines and split them on a literal space. When the vocabulary changes, the sorted IDs can
-shift. Keep the dictionary and index from the same run.
+lines and split on runs of spaces. Removing punctuation can merge words such as
+`book-store` into `bookstore`. When the vocabulary changes, the sorted IDs can shift.
+Keep the dictionary and index from the same run.
 
-![Word IDs move from Spark to the Python driver and back before the Parquet write][execution]
+![Spark tokenizes the files, joins to the dictionary and writes distinct Parquet pairs][execution]
 
-The mapping job loops over local filenames on the Python driver. For each file, Spark
-joins to the dictionary, then `collect()` sends the IDs to the driver. The driver attaches
-the filename and creates a new RDD. The job writes pairs after combining them with the
-existing index. See the [mapping code][mapping-job] for the join, union and write, and
-the [Spark documentation][collect] for the behavior of `collect()`.
+The mapping job reads the corpus as one Spark DataFrame and gets filenames from the input
+file metadata. Each run rebuilds and replaces `tmp/index/` from the source files and current
+dictionary. Rerunning it with the same inputs produces the same pairs.
 
 ## Run a small example
 
@@ -57,14 +57,12 @@ spark-submit --master 'local[2]' jobs/job_map_wordid_docid.py
 ```
 
 In local mode, the jobs resolve the paths from the [INI file][config] against the working
-directory. The example creates a fresh workspace so the mapping job starts with no
-existing index. Both jobs log to `tmp/log_reverse_index.log`.
+directory. Both jobs log to `tmp/log_reverse_index.log`.
 
 ![Two sample documents yield three dictionary IDs and four correct word-to-document pairs][example]
 
-For these files, a correct index has four distinct pairs. The word `spark` maps to documents
-`7` and `9`, `sql` maps to `7`, and `text` maps to `9`. Compare those pairs with the
-mapping job's raw output using the commands below.
+The index has four pairs. The word `spark` maps to documents `7` and `9`, `sql` maps to
+`7`, and `text` maps to `9`.
 
 ## Inspect the Parquet files
 
@@ -79,23 +77,15 @@ dictionary.orderBy("key").show()
 index.groupBy("doc_id", "word_id").count().orderBy("doc_id", "word_id").show()
 ```
 
-The grouped counts expose duplicates in the raw output. The example has no document
-`0`, so a row with `doc_id = '0'` comes from the seed. The right join produces a pair
-for `text` in document `7`, which contains only `spark` and `sql`.
+Each pair in the example has a count of `1`. The four `(doc_id, word_id)` pairs are
+`(7, 0)`, `(7, 1)`, `(9, 0)` and `(9, 2)`.
 
-## Known limitations
+## Run the integration test
 
-- The mapping job's right outer join keeps every dictionary term, including terms
-  absent from the current document.
-- The job seeds the Parquet index with `('0', '0')`, which can be indistinguishable from
-  a real pair in the full corpus. It then unions previous rows with each document's
-  pairs and appends the union to the same index, duplicating earlier rows. Repeated
-  runs in the same workspace also append to the existing output.
-- The driver opens one document at a time and materializes IDs using `collect()`.
-  Repeated scans and writes of the growing index make even a modest corpus expensive.
-  Use the two-file example to inspect the current implementation.
-- Characters outside the ASCII allowlist are deleted, which can join words separated by
-  punctuation. Splitting on a single space can produce empty tokens.
+From `projects/reverse_index/`, with the environment above active, run
+`python -m unittest discover -s tests -v`. The test runs both entry points in a
+temporary workspace, checks the Parquet contents and reruns the mapping job to
+verify that it replaces stale rows and produces no duplicates.
 
 ## Project layout
 
@@ -104,6 +94,7 @@ for `text` in document `7`, which contains only `spark` and `sql`.
 | [`dataset/`][dataset] | Numbered files containing the sample books. |
 | [`jobs/`][jobs] | PySpark entry points for dictionary generation and mapping. |
 | [`configs/etl_config.ini`][config] | Corpus, Parquet and log paths. |
+| [`tests/`][tests] | Integration test for both Spark jobs. |
 | [`images/`][images] | Architecture diagrams and original illustrations. |
 
 <details>
@@ -131,8 +122,8 @@ for `text` in document `7`, which contains only `spark` and `sql`.
 [dataset]: dataset/
 [jobs]: jobs/
 [images]: images/
+[tests]: tests/
 [author]: https://github.com/brunocampos01
 [documentation-license]: https://creativecommons.org/licenses/by-sa/4.0/
 [install]: https://archive.apache.org/dist/spark/docs/3.2.0/api/python/getting_started/install.html
 [submit]: https://archive.apache.org/dist/spark/docs/3.2.0/submitting-applications.html
-[collect]: https://archive.apache.org/dist/spark/docs/3.2.0/api/python/reference/api/pyspark.sql.DataFrame.collect.html
