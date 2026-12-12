@@ -32,13 +32,16 @@ TODO
 
 ## Dimensions and Facts Tables
 Star schema for fact_sources:
-![Ilustration](docs/images/fact_sources_diagram.png)
+
+![Star schema diagram for fact_sources](data_catalog/docs/images/fact_sources_diagram.png)
 
 Star schema for fact_tables:
-![Ilustration](docs/images/fact_tables_diagram.png)
+
+![Star schema diagram for fact_tables](data_catalog/docs/images/fact_tables_diagram.png)
 
 Star schema for fact_fields:
-![Ilustration](docs/images/fact_fields_diagram.png)
+
+![Star schema diagram for fact_fields](data_catalog/docs/images/fact_fields_diagram.png)
 
 
 <!-- ## Workflow
