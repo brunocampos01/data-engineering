@@ -49,7 +49,7 @@ Python examples connections, disconnection, execution query:
 - [Apache Hadoop (YARN, Hive, HDFS), Impala, Spark, Oracle database, Redis, and Airflow](projects/data_lake/hadoop_airflow)
 
 ### Data Warehouses
-- [Data Catalog in Databricks (Unity Catalog)](projects/data_catalog_databricks/data_catalog)
+- [Data Catalog in Databricks (Unity Catalog)](projects/data_catalog_databricks)
 
 ### Data QA
 - [Data Quality Assurance in Medallion Architecture](projects/data_qa)
