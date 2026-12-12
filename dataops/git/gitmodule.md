@@ -19,7 +19,7 @@
   - 👕 [Wear the **T-shirt**](https://academic.threadless.com/)
   - :woman_technologist: [**Contribute**](https://sourcethemes.com/academic/docs/contribute/)
 
-[![Screenshot](https://raw.githubusercontent.com/gcushen/hugo-academic/master/academic.png)](https://github.com/gcushen/hugo-academic/)
+[![Screenshot](https://raw.githubusercontent.com/gcushen/hugo-academic/e877046fa7899c124c55ac9d6cc0056158cf219d/academic.png)](https://github.com/gcushen/hugo-academic/)
 
 ## Install
 

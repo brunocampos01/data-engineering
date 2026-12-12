@@ -216,32 +216,34 @@ O On-premises Data Gateway é necessário para trafegar os dados do data source 
 
 ##### Instalação
 
+As capturas abaixo mostram o instalador documentado pela Microsoft. As primeiras telas podem variar conforme a versão. [Guia de instalação](https://learn.microsoft.com/pt-br/data-integration/gateway/service-gateway-install)
+
 1. Clique no executável que foi baixado. Em seguida, selecione **Next**.
    
-![run one step](img/gateway_step_1.png) 
+
 <br/>
 
 2.	Selecione Gateway de dados local (recomendado), que é o modo padrão e, em seguida, selecione **Next**.
 
-![run one step](img/gateway_step_2.png) 
+
 
 <br/>
 
 3.	Leia os termos de uso e privacidade e aceite os termos de uso. Em seguida ,selecione **Install**.
 
-![run one step](img/gateway_step_3.png) 
+[![Termos e caminho de instalação do gateway](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-install/install-path.png)](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-install)
 
 <br/>
 
 4.	Depois que o gateway for instalado com êxito, forneça o endereço de email, em seguida, selecione entrar:
 
-![run one step](img/gateway_step_4.png) 
+[![Entrada com o endereço de e-mail](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-install/email-address.png)](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-install)
 
 <br/>
 
 5.	Selecione registrar um novo gateway neste computador e clique em **Next**. Essa etapa registra a instalação do gateway com o serviço de nuvem do gateway.
 
-![run one step](img/gateway_step_5.png) 
+[![Registro de um novo gateway](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-install/register-gateway.png)](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-install)
 
 <br/>
 
@@ -251,13 +253,13 @@ O On-premises Data Gateway é necessário para trafegar os dados do data source 
    * A chave de recuperação, que deve ter pelo menos oito caracteres.
    * Confirmação para a chave de recuperação
 
-![run one step](img/gateway_step_6.png) 
+[![Nome e chave de recuperação do gateway](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-install/configure-gateway.png)](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-install)
 
 <br/>
 
 7. Examine as informações na janela de confirmação final. Este exemplo usa a mesma conta para aplicativos lógicos, Power BI, PowerApps e Microsoft Flow, portanto, o gateway está disponível para todos esses serviços. Quando estiver pronto, selecione fechar.
 
-![run one step](img/gateway_step_8.png) 
+[![Confirmação final da instalação](https://learn.microsoft.com/en-us/azure/logic-apps/media/install-on-premises-data-gateway/finished-gateway-default-location.png)](https://learn.microsoft.com/en-us/azure/logic-apps/install-on-premises-data-gateway-workflows)
 
 <br/>
 
