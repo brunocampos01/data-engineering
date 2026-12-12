@@ -1,6 +1,6 @@
 # Elasticsearch - (Search engine)
 
-<img src="images/elastic_feat.png" />
+[![Componentes do Elastic Stack](https://www.elastic.co/docs/get-started/images/platform-components-diagram.svg)](https://www.elastic.co/docs/get-started/the-stack)
 
 - É um banco de dados NoSQL que se enquadra como  **search engine**.
 
@@ -33,14 +33,25 @@ sudo systemctl start elasticsearch
 `curl localhost:9200`
 <br/>
 
-<img src="images/run_elastic.png" />
+Uma resposta bem-sucedida inclui o nome do n? e do cluster. [Refer?ncia da API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-info)
+
+```json
+{
+  "name": "node-1",
+  "cluster_name": "elasticsearch"
+}
+```
 
 
 - Status<br/>
 `systemctl status elasticsearch`
 <br/>
 
-<img src="images/status_server.png" />
+Quando o servi?o est? em execu??o, procure esta linha na sa?da.
+
+```text
+Active: active (running)
+```
 
 
 ## Elastic Stack
@@ -126,7 +137,7 @@ Result<br/>
 **Kibana**<br/>
 Não é necessário usar curl, basta inserir o método na API.
 
-<img src="images/elastic_post.png" />
+[![Console do Kibana com o editor de requisi??es e o painel de respostas](https://www.elastic.co/docs/explore-analyze/images/kibana-console.png)](https://www.elastic.co/docs/explore-analyze/query-filter/tools/console)
 
 #### POST in lot
 Para inserir vários documentos json é utilizado o `_bulk`.<br/>
