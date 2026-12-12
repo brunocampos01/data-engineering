@@ -34,6 +34,8 @@ Python examples connections, disconnection, execution query:
 ## <a href="#"><img src="images/icon_projects.png"/></a> **Data Projects**
 ### **Small Projects**
 - [Blocked sort based index](projects/reverse_index)
+- [Inventory control in Google Sheets](projects/inventory_google_sheet) with Apps Script,
+  transaction history, a dashboard, and sample data.
 
 [//]: # (- Apache Airflow: generating multiples DAG)
 [//]: # (- Apache Airflow: generating multiples tasks in DAG)

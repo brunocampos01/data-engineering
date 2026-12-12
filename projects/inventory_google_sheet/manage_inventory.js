@@ -1,301 +1,304 @@
-// ###########################################
-// ADD ITEMS
-// ###########################################
+const INVENTORY_INPUT_ROW = 6;
+const INVENTORY_MOVEMENTS = {
+    Entrada: { sheet: "entradas", columns: 4, direction: 1 },
+    "Saída": { sheet: "saidas", columns: 5, direction: -1 },
+};
+
+function onOpen() {
+    SpreadsheetApp.getUi().createMenu("Inventário")
+        .addItem("Registrar entradas", "addItemInventory")
+        .addItem("Registrar saídas", "dropItemInventory")
+        .addSeparator()
+        .addItem("Criar painel", "createInventoryDashboard")
+        .addItem("Criar demonstração", "createInventoryDemo")
+        .addToUi();
+}
+
 function addItemInventory() {
-  const { entradasSheet, saidasSheet, estoqueSheet, userEmail, today } = initializeSheets();
-  const data = getData(entradasSheet);
-
-  const isValid = validateData(data, 'entradas');
-  if (!isValid) return;
-
-  appendDataToInventory(data, estoqueSheet, userEmail, today);
-  consolidateInventory(estoqueSheet);
-  logTransaction("Entrada", data, userEmail, today);
-  clearSheet(entradasSheet);
-  showAlert("Itens adicionados ao estoque!");
+    runInventoryAction_(spreadsheet => recordMovement_(spreadsheet, "Entrada"));
 }
 
-function initializeSheets() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const entradasSheet = ss.getSheetByName("Entradas");
-  const saidasSheet = ss.getSheetByName("Saidas");
-  const estoqueSheet = ss.getSheetByName("Estoque");
-  const userEmail = Session.getActiveUser().getEmail() || "usuário desconhecido";
-  
-  const timezoneOffset = -3;
-  const rawToday = new Date();
-  const adjustedDate = new Date(rawToday.getTime() - 3 * 60 * 60 * 1000).toISOString();
-  const today = adjustedDate.replace('T', ' ').substring(0, 19);
-
-  return { entradasSheet, saidasSheet, estoqueSheet, userEmail, today };
-}
-
-// Get data from "entradas"
-function getData(sheet) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 6) return []; // No data from row 6
-
-  const dataRange = sheet.getRange(`A6:D${lastRow}`);
-  return dataRange.getValues();
-}
-
-// Get data from "estoque"
-function getInventoryData(sheet) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return []; // with header
-  const dataRange = sheet.getRange(`A2:D${lastRow}`);
-  return dataRange.getValues();
-}
-
-function getSaidasData(sheet) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 6) return [];
-
-  const dataRange = sheet.getRange(`A6:E${lastRow}`);
-  const data = dataRange.getValues();
-
-  // Filter rows that are NOT completely empty
-  const filteredData = data.filter(row => {
-    const isRowEmpty = row.every(cell => cell === "" || cell === null);
-    return !isRowEmpty;
-  });
-
-  return filteredData;
-}
-
-// Validate
-function validateData(data, transactionType) {
-  let hasValidRow = false;
-
-  for (let i = 0; i < data.length; i++) {
-    const row = data[i];
-
-    const categoria = row[0];
-    const nomeDoItem = row[1];
-    const localizacao = row[2];
-    const quantidade = row[3];
-
-    const isRowEmpty = row.every(cell => cell === "" || cell === null);
-    if (isRowEmpty) continue;
-    hasValidRow = true;
-
-    if (!categoria) {
-      showAlert(`❌ Erro: "Categoria" está vazia.`);
-      return false;
-    }
-    if (!nomeDoItem) {
-      showAlert(`❌ Erro: "Nome do Item" está vazio.`);
-      return false;
-    }
-    if (!localizacao) {
-      showAlert(`❌ Erro: "Localização Almox" está vazia.`);
-      return false;
-    }
-    if (quantidade === "" || quantidade === null) {
-      showAlert(`❌ Erro: "Quantidade" está vazia`);
-      return false;
-    }
-    if (isNaN(quantidade)) {
-      showAlert(`❌ Erro: "Quantidade" não é um número.`);
-      return false;
-    }
-    if (Number(quantidade) <= 0) {
-      showAlert(`❌ Erro: "Quantidade" deve ser maior que zero.`);
-      return false;
-    }
-
-    if (transactionType === 'saidas') {
-      const unidadeDestino = row[4];
-      if (!unidadeDestino) {
-        showAlert(`❌ Erro: "Unidade Destino" está vazia.`);
-        return false;
-      }
-    }
-  }
-
-  if (!hasValidRow) {
-    showAlert("❌ Não há itens preenchidos.");
-    return false;
-  }
-
-  return true;
-}
-
-function clearSheet(sheet) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow >= 6) {
-    sheet.getRange(`A6:E${lastRow}`).clearContent();
-  }
-}
-
-// Append
-function appendDataToInventory(data, estoqueSheet, userEmail, today) {
-  data.forEach(row => {
-    const isRowEmpty = row.every(cell => cell === "" || cell === null);
-    if (isRowEmpty) return;
-
-    const completedRow = [row[0], row[1], row[2], row[3], today, userEmail];
-    estoqueSheet.appendRow(completedRow);
-  });
-}
-
-// When "estoque" has 2 or more equal [categoria, nomeDoItem, localizacao], than consolidadte to return only 1 row
-function consolidateInventory(estoqueSheet) {
-  const lastRow = estoqueSheet.getLastRow();
-  if (lastRow < 2) return; // No data
-
-  const dataRange = estoqueSheet.getRange(2, 1, lastRow - 1, 6); // From row 2 (A:F)
-  const data = dataRange.getValues();
-
-  const consolidatedMap = {};
-
-  data.forEach(row => {
-    const categoria = row[0];
-    const nomeDoItem = row[1];
-    const localizacao = row[2];
-    const quantidade = Number(row[3]) || 0;
-    const dataHora = row[4];
-    const usuario = row[5];
-
-    const key = `${categoria}-${nomeDoItem}-${localizacao}`.toLowerCase();
-
-    if (consolidatedMap[key]) {
-      consolidatedMap[key].quantidade += quantidade;
-    } else {
-      consolidatedMap[key] = {
-        categoria,
-        nomeDoItem,
-        localizacao,
-        quantidade,
-        dataHora,
-        usuario
-      };
-    }
-  });
-
-  // clear
-  estoqueSheet.getRange(2, 1, lastRow - 1, 6).clearContent();
-
-  // filter only items with quantidade > 0
-  const consolidatedData = Object.values(consolidatedMap)
-    // .filter(item => item.quantidade > 0) // clean the "estoque" removing items with 0
-    .map(item => [
-      item.categoria,
-      item.nomeDoItem,
-      item.localizacao,
-      item.quantidade,
-      item.dataHora,
-      item.usuario
-    ]);
-
-
-  // Write back
-  estoqueSheet.getRange(2, 1, consolidatedData.length, 6).setValues(consolidatedData);
-}
-
-function showAlert(message) {
-  SpreadsheetApp.getUi().alert(message);
-}
-
-// ###########################################
-// TRANSACTIONS LOGS
-// ###########################################
-function logTransaction(acao, data, userEmail, today) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const transacoesSheet = ss.getSheetByName("transacoes");
-  //showAlert("trasacao");
-
-  data.forEach(row => {
-    const isRowEmpty = row.every(cell => cell === "" || cell === null);
-    if (isRowEmpty) return;
-
-    const categoria = row[0];
-    const nomeDoItem = row[1];
-    const localizacao = row[2] || "";
-    const quantidade = Number(row[3]);
-    const unidadeDestino = row[4] || "";
-
-    const logRow = [today, acao, categoria, nomeDoItem, localizacao, quantidade, unidadeDestino, userEmail];
-    transacoesSheet.appendRow(logRow);
-  });
-}
-
-// ###########################################
-// DROP ITEMS
-// ###########################################
 function dropItemInventory() {
-  const { entradasSheet, saidasSheet, estoqueSheet, userEmail, today } = initializeSheets();
-  const saidasData = getSaidasData(saidasSheet);
-
-  const isValid = validateData(saidasData, 'saidas');
-  if (!isValid) return;
-
-  const estoqueData = getInventoryData(estoqueSheet);
-  const updatedEstoque = dropDataFromInventory(saidasData, estoqueData, estoqueSheet);
-
-  if (updatedEstoque) {
-    logTransaction("Saída", saidasData, userEmail, today);
-    clearSheet(saidasSheet);
-    showAlert("Itens removidos do estoque!");
-  }
+    runInventoryAction_(spreadsheet => recordMovement_(spreadsheet, "Saída"));
 }
 
-function dropDataFromInventory(saidaData, estoqueData, estoqueSheet) {
-  const estoqueMap = {};
-  estoqueData.forEach((row, index) => {
-    const key = `${row[0]}-${row[1]}-${row[2]}`.toLowerCase();
-    estoqueMap[key] = { index, quantidade: Number(row[3]) };
-  });
-
-  // Group saidaData by [categoria, nomeDoItem, localizacao] and sum quantidade
-  const saidaGrouped = {};
-  for (let i = 0; i < saidaData.length; i++) {
-    const row = saidaData[i];
-    const categoria = row[0];
-    const nomeDoItem = row[1];
-    const localizacao = row[2];
-    const quantidade = Number(row[3]);
-
-    // Skip invalid/empty rows
-    if (!categoria || !nomeDoItem || !localizacao || isNaN(quantidade)) continue;
-
-    const key = `${categoria}-${nomeDoItem}-${localizacao}`.toLowerCase();
-    if (saidaGrouped[key]) {
-      saidaGrouped[key].quantidade += quantidade;
-    } else {
-      saidaGrouped[key] = {
-        categoria,
-        nomeDoItem,
-        localizacao,
-        quantidade
-      };
-    }
-  }
-
-  // Validate and update estoqueData
-  for (const key in saidaGrouped) {
-    const { categoria, nomeDoItem, localizacao, quantidade } = saidaGrouped[key];
-
-    if (!(key in estoqueMap)) {
-      showAlert(`❌ Erro:\n Item "${nomeDoItem}" na categoria "${categoria}" e na Localização Almox ${localizacao} não existe no estoque.`);
-      return false;
+function runInventoryAction_(action) {
+    const ui = SpreadsheetApp.getUi();
+    const lock = LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) {
+        ui.alert("O inventário está ocupado. Tente novamente em instantes.");
+        return;
     }
 
-    const estoqueItem = estoqueMap[key];
-    const quantidadeEstoque = estoqueItem.quantidade;
+    let message;
+    try {
+        if (typeof Sheets === "undefined") {
+            throw new Error("Ative o serviço avançado Google Sheets API no Apps Script.");
+        }
+        message = action(SpreadsheetApp.getActiveSpreadsheet());
+    } catch (error) {
+        console.error(error);
+        message = error.message || String(error);
+    } finally {
+        lock.releaseLock();
+    }
+    ui.alert(message);
+}
 
-    if (quantidadeEstoque < quantidade) {
-      showAlert(`❌ Erro:\n Quantidade insuficiente para "${nomeDoItem}" na categoria "${categoria}". \n\nQuantidade requerida: ${quantidade}\nQuantidade no estoque: ${quantidadeEstoque}`);
-      return false;
+function inventorySheet_(spreadsheet, name) {
+    const sheet = spreadsheet.getSheetByName(name);
+    if (!sheet) {
+        throw new Error(`A aba "${name}" não foi encontrada.`);
+    }
+    return sheet;
+}
+
+function readInventoryRows_(sheet, startRow, columns) {
+    const rowCount = sheet.getLastRow() - startRow + 1;
+    return rowCount > 0 ? sheet.getRange(startRow, 1, rowCount, columns).getValues() : [];
+}
+
+function recordMovement_(spreadsheet, type) {
+    const movement = INVENTORY_MOVEMENTS[type];
+    const form = inventorySheet_(spreadsheet, movement.sheet);
+    const stock = inventorySheet_(spreadsheet, "estoque");
+    const history = inventorySheet_(spreadsheet, "transacoes");
+    const submitted = parseSubmittedRows_(
+        readInventoryRows_(form, INVENTORY_INPUT_ROW, movement.columns), movement.columns === 5
+    );
+    const stockRows = readInventoryRows_(stock, 2, 4);
+    const user = Session.getActiveUser().getEmail() || "usuário desconhecido";
+    const now = inventorySheetDate_(new Date(), spreadsheet.getSpreadsheetTimeZone());
+    const plan = planInventoryMovement_(stockRows, submitted, movement.direction, now, user);
+    const requests = movementRequests_(form, stock, history, submitted, plan, type, now, user);
+
+    // Commit the balance, history and input clearing in one atomic request.
+    Sheets.Spreadsheets.batchUpdate({ requests }, spreadsheet.getId());
+    return `${type} registrada. Linhas processadas: ${submitted.length}.`;
+}
+
+function inventoryText_(value) {
+    if (typeof value !== "string" && !Number.isFinite(value)) {
+        return "";
+    }
+    return String(value).trim().normalize("NFC");
+}
+
+function blankInventoryRow_(row) {
+    return row.every(value => value == null || (typeof value === "string" && !value.trim()));
+}
+
+function inventoryQuantity_(value) {
+    if (typeof value === "number") {
+        return value;
+    }
+    if (typeof value === "string"
+        && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())) {
+        return Number(value);
+    }
+    return NaN;
+}
+
+function parseSubmittedRows_(rows, needsDestination) {
+    const parsed = [];
+    const labels = ["Categoria", "Nome do Item", "Localização Almox"];
+    rows.forEach((row, index) => {
+        if (blankInventoryRow_(row)) {
+            return;
+        }
+
+        const rowNumber = INVENTORY_INPUT_ROW + index;
+        const item = row.slice(0, 3).map(inventoryText_);
+        item.forEach((value, column) => {
+            if (!value) {
+                throw new Error(`Linha ${rowNumber}. Preencha "${labels[column]}".`);
+            }
+        });
+
+        const quantity = inventoryQuantity_(row[3]);
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+            throw new Error(`Linha ${rowNumber}. Informe uma quantidade numérica maior que zero.`);
+        }
+
+        const destination = needsDestination ? inventoryText_(row[4]) : "";
+        if (needsDestination && !destination) {
+            throw new Error(`Linha ${rowNumber}. Preencha "Unidade Destino".`);
+        }
+        parsed.push({ rowIndex: rowNumber - 1, item, quantity, destination });
+    });
+
+    if (!parsed.length) {
+        throw new Error("Preencha pelo menos uma linha a partir da linha 6.");
+    }
+    return parsed;
+}
+
+function inventoryKey_(item) {
+    return JSON.stringify(item.map(value => value.toLowerCase()));
+}
+
+function sumInventoryQuantity_(left, right) {
+    // Follow spreadsheet precision to remove binary rounding residue from decimal quantities.
+    const total = Number((left + right).toPrecision(15));
+    if (!Number.isFinite(total)) {
+        throw new Error("A quantidade total ultrapassou o limite numérico.");
+    }
+    return total;
+}
+
+function planInventoryMovement_(stockRows, submitted, direction, now, user) {
+    const requested = new Map();
+    for (const { item, quantity } of submitted) {
+        const key = inventoryKey_(item);
+        const group = requested.get(key) || { item, quantity: 0, balance: 0, rows: [] };
+        group.quantity = sumInventoryQuantity_(group.quantity, quantity);
+        requested.set(key, group);
     }
 
-    // Update quantity
-    estoqueData[estoqueItem.index][3] = quantidadeEstoque - quantidade;
-  }
+    stockRows.forEach((row, index) => {
+        const group = requested.get(inventoryKey_(row.slice(0, 3).map(inventoryText_)));
+        if (!group) {
+            return;
+        }
 
-  // Write updated estoqueData
-  const range = estoqueSheet.getRange(2, 1, estoqueData.length, estoqueData[0].length);
-  range.setValues(estoqueData);
+        const quantity = inventoryQuantity_(row[3]);
+        if (!Number.isFinite(quantity) || quantity < 0) {
+            throw new Error(`Estoque, linha ${index + 2}. Corrija o saldo antes de registrar.`);
+        }
+        group.balance = sumInventoryQuantity_(group.balance, quantity);
+        group.rows.push(index + 1);
+    });
 
-  return true;
+    const balances = [];
+    const duplicates = [];
+    const newItems = [];
+    for (const { item, quantity, balance, rows } of requested.values()) {
+        if (direction < 0 && !rows.length) {
+            throw new Error(`Item sem cadastro no estoque: ${item.join(" / ")}.`);
+        }
+        if (direction < 0 && quantity > balance) {
+            throw new Error(
+                `Saldo insuficiente para ${item.join(" / ")}. `
+                + `Pedido: ${quantity}. Saldo: ${balance}.`
+            );
+        }
+
+        const updated = sumInventoryQuantity_(balance, quantity * direction);
+        if (rows.length) {
+            balances.push({ rowIndex: rows[0], values: [updated] });
+            duplicates.push(...rows.slice(1));
+        } else {
+            newItems.push([...item, updated, now, user]);
+        }
+    }
+    return { balances, duplicates, newItems };
+}
+
+function movementRequests_(form, stock, history, submitted, plan, type, now, user) {
+    const stockId = stock.getSheetId();
+    const logId = history.getSheetId();
+    const logStart = Math.max(1, history.getLastRow());
+    const stockStart = Math.max(1, stock.getLastRow());
+    const logRows = submitted.map(({ item, quantity, destination }) => (
+        [now, type, ...item, quantity, destination, user]
+    ));
+
+    const requests = [];
+    ensureInventoryRows_(requests, history, logStart + logRows.length);
+    if (plan.newItems.length) {
+        ensureInventoryRows_(requests, stock, stockStart + plan.newItems.length);
+        requests.push(inventoryValues_(stockId, stockStart, 0, plan.newItems));
+        requests.push(inventoryDateFormat_(stockId, stockStart, plan.newItems.length, 4));
+    }
+
+    requests.push(...inventoryRowUpdates_(stockId, 3, plan.balances));
+    requests.push(...inventoryClearRows_(stockId, 6, plan.duplicates));
+    requests.push(inventoryValues_(logId, logStart, 0, logRows));
+    requests.push(inventoryDateFormat_(logId, logStart, logRows.length, 0));
+    requests.push(...inventoryClearRows_(
+        form.getSheetId(), INVENTORY_MOVEMENTS[type].columns,
+        submitted.map(({ rowIndex }) => rowIndex)
+    ));
+    return requests;
+}
+
+function ensureInventoryRows_(requests, sheet, requiredRows) {
+    const missing = requiredRows - sheet.getMaxRows();
+    if (missing > 0) {
+        requests.push({
+            appendDimension: { sheetId: sheet.getSheetId(), dimension: "ROWS", length: missing },
+        });
+    }
+}
+
+function inventoryRowRuns_(rows) {
+    const runs = [];
+    for (const row of rows.slice().sort((left, right) => left.rowIndex - right.rowIndex)) {
+        const previous = runs[runs.length - 1];
+        if (previous && row.rowIndex === previous.start + previous.rows.length) {
+            previous.rows.push(row);
+        } else {
+            runs.push({ start: row.rowIndex, rows: [row] });
+        }
+    }
+    return runs;
+}
+
+function inventoryRowUpdates_(sheetId, column, updates) {
+    return inventoryRowRuns_(updates).map(({ start, rows }) => (
+        inventoryValues_(sheetId, start, column, rows.map(({ values }) => values))
+    ));
+}
+
+function inventoryClearRows_(sheetId, width, indices) {
+    return inventoryRowRuns_(indices.map(rowIndex => ({ rowIndex }))).map(({ start, rows }) => ({
+        repeatCell: {
+            range: inventoryGrid_(sheetId, start, start + rows.length, 0, width),
+            cell: {},
+            fields: "userEnteredValue",
+        },
+    }));
+}
+
+function inventoryGrid_(sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex) {
+    return { sheetId, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex };
+}
+
+function inventoryValues_(sheetId, rowIndex, columnIndex, values) {
+    return {
+        updateCells: {
+            start: { sheetId, rowIndex, columnIndex },
+            rows: values.map(row => ({
+                values: row.map(value => {
+                    if (value === "" || value == null) {
+                        return {};
+                    }
+
+                    if (typeof value === "object") {
+                        return { userEnteredValue: value };
+                    }
+                    const key = typeof value === "number" ? "numberValue" : "stringValue";
+                    return { userEnteredValue: { [key]: value } };
+                }),
+            })),
+            fields: "userEnteredValue",
+        },
+    };
+}
+
+function inventoryFormat_(range, userEnteredFormat, fields = "userEnteredFormat") {
+    return { repeatCell: { range, cell: { userEnteredFormat }, fields } };
+}
+
+function inventoryDateFormat_(sheetId, startRow, length, column) {
+    return inventoryFormat_(
+        inventoryGrid_(sheetId, startRow, startRow + length, column, column + 1),
+        { numberFormat: { type: "DATE_TIME", pattern: "yyyy-mm-dd hh:mm:ss" } },
+        "userEnteredFormat.numberFormat"
+    );
+}
+
+function inventorySheetDate_(date, timeZone) {
+    const local = Utilities.formatDate(date, timeZone, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+    return Date.parse(local) / 86400000 + 25569;
 }
