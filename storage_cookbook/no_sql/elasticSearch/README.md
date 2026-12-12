@@ -33,7 +33,7 @@ sudo systemctl start elasticsearch
 `curl localhost:9200`
 <br/>
 
-Uma resposta bem-sucedida inclui o nome do n? e do cluster. [Refer?ncia da API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-info)
+Uma resposta bem-sucedida inclui o nome do nó e do cluster. [Referência da API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-info)
 
 ```json
 {
@@ -47,7 +47,7 @@ Uma resposta bem-sucedida inclui o nome do n? e do cluster. [Refer?ncia da API](
 `systemctl status elasticsearch`
 <br/>
 
-Quando o servi?o est? em execu??o, procure esta linha na sa?da.
+Quando o serviço está em execução, procure esta linha na saída.
 
 ```text
 Active: active (running)
@@ -137,7 +137,7 @@ Result<br/>
 **Kibana**<br/>
 Não é necessário usar curl, basta inserir o método na API.
 
-[![Console do Kibana com o editor de requisi??es e o painel de respostas](https://www.elastic.co/docs/explore-analyze/images/kibana-console.png)](https://www.elastic.co/docs/explore-analyze/query-filter/tools/console)
+[![Console do Kibana com o editor de requisições e o painel de respostas](https://www.elastic.co/docs/explore-analyze/images/kibana-console.png)](https://www.elastic.co/docs/explore-analyze/query-filter/tools/console)
 
 #### POST in lot
 Para inserir vários documentos json é utilizado o `_bulk`.<br/>
